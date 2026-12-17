@@ -63,5 +63,14 @@ with socket.socket(
             executor.submit(handle_client,connection,address)
             print(f"Hilos activos: {threading.active_count()}")
 
+
+
+# test en la terminal:  
+# for i in {1..10}; do
+#     curl -s http://127.0.0.1:8000/slow &
+# done
+
+# wait
+
         
 

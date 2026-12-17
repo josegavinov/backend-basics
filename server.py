@@ -1,27 +1,38 @@
 import socket
 import time
 import threading
+from concurrent.futures import ThreadPoolExecutor
     
 def handle_client(connection, address):
     with connection:
-        data = connection.recv(4096)
-        print(f"Conexion aceptada: {address}")
-        request = data.decode("utf-8")
-        if request.startswith("GET /slow"):
-            print("Procesando solicitud lenta")
-            time.sleep(10)
 
-        body =  "Bienvenido a TaskFlow API".encode("utf-8")
-
-        response = (
-            "HTTP/1.1 200 OK\r\n"
-            "Content-Type: text/plain; charset=utf-8\r\n"
-            f"Content-Length: {len(body)}\r\n"
-            "Connection: close\r\n"
-            "\r\n"
-        ).encode("utf-8") + body
-
-        connection.sendall(response)
+        connection.settimeout(5)
+        try:
+            data = connection.recv(4096)
+            print(f"Conexion aceptada: {address}")
+            request = data.decode("utf-8")
+            if request.startswith("GET /slow"):
+                print("Procesando solicitud lenta")
+                time.sleep(10)
+    
+            body =  "Bienvenido a TaskFlow API".encode("utf-8")
+    
+            response = (
+                "HTTP/1.1 200 OK\r\n"
+                "Content-Type: text/plain; charset=utf-8\r\n"
+                f"Content-Length: {len(body)}\r\n"
+                "Connection: close\r\n"
+                "\r\n"
+            ).encode("utf-8") + body
+    
+            connection.sendall(response)
+        except TimeoutError: 
+            print(f"Timeout del cliente: {address}")
+        
+        
+        
+        
+        
 
 with socket.socket(
     socket.AF_INET,
@@ -34,18 +45,20 @@ with socket.socket(
 
     print("Servidor escuchando...")
 
-    
-    while True:
-        connection, address = server.accept()
-        
+    with ThreadPoolExecutor(max_workers=3) as executor:  
+        while True:
+            connection, address = server.accept()
+            # thread = threading.Thread(
+            # target=handle_client,
+            # args=(connection, address)
+            # )
 
-        thread_a = threading.Thread(
-            target=handle_client,
-            args=(connection,address)
-        )
+            # thread.start()
+            
 
-        thread_a.start()
-        print(f"Hilos activos: {threading.active_count()}")
+            
+            executor.submit(handle_client,connection,address)
+            print(f"Hilos activos: {threading.active_count()}")
 
         
 

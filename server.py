@@ -9,9 +9,11 @@ def handle_client(connection, address):
         connection.settimeout(5)
         try:
             data = connection.recv(4096)
-            print(f"Conexion aceptada: {address}")
+            if not data:
+                return
+            print(f"Procesando conexion: {address}")
             request = data.decode("utf-8")
-            if request.startswith("GET /slow"):
+            if request.startswith("GET /slow "):
                 print("Procesando solicitud lenta")
                 time.sleep(10)
     
@@ -48,6 +50,7 @@ with socket.socket(
     with ThreadPoolExecutor(max_workers=3) as executor:  
         while True:
             connection, address = server.accept()
+            print(f"Conexion aceptada: {address}")
             # thread = threading.Thread(
             # target=handle_client,
             # args=(connection, address)

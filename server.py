@@ -32,7 +32,18 @@ def handle_client(connection, address):
             print(f"Timeout del cliente: {address}")
         
         
-        
+def on_task_done(future):
+
+    try:
+        future.result()
+        print("Trabajo finalizado Correctamente")
+
+    except Exception as error:
+        print(f"Error durante el procesamiento: {error}")
+    finally:
+        semaphore.release()
+
+          
         
         
 
@@ -47,10 +58,37 @@ with socket.socket(
 
     print("Servidor escuchando...")
 
+
+    semaphore = threading.BoundedSemaphore(6)
     with ThreadPoolExecutor(max_workers=3) as executor:  
         while True:
             connection, address = server.accept()
             print(f"Conexion aceptada: {address}")
+            if semaphore.acquire(blocking=False):
+                try:
+                    future = executor.submit(handle_client,connection,address)
+
+                finally: 
+                    future.add_done_callback(on_task_done)
+                    
+                    
+            else:
+                body = "Servidor Ocupado".encode("utf-8")
+                response = (
+                    "HTTP/1.1 503 Service Unavailable\r\n"
+                    "Content-Type: text/plain; charset=utf-8\r\n"
+                    f"Content-Length: {len(body)}\r\n"
+                    "Connection: close\r\n"
+                    "\r\n"
+                    
+                ).encode("utf-8") + body
+                time.sleep(1)
+                connection.sendall(response)
+                connection.close()
+            
+
+
+
             # thread = threading.Thread(
             # target=handle_client,
             # args=(connection, address)
@@ -60,7 +98,7 @@ with socket.socket(
             
 
             
-            executor.submit(handle_client,connection,address)
+            
             print(f"Hilos activos: {threading.active_count()}")
 
 
